@@ -405,8 +405,9 @@ export class TypeBuilder {
     public makeClassProperty(
         tref: TypeRef,
         isOptional: boolean,
+        defaultValue: unknown = undefined,
     ): ClassProperty {
-        return new ClassProperty(tref, this.typeGraph, isOptional);
+        return new ClassProperty(tref, this.typeGraph, isOptional, defaultValue);
     }
 
     public getUniqueObjectType(
@@ -523,7 +524,7 @@ export class TypeBuilder {
 
         if (this._allPropertiesOptional) {
             properties = mapMap(properties, (cp) =>
-                this.makeClassProperty(cp.typeRef, true),
+                this.makeClassProperty(cp.typeRef, true, cp.defaultValue),
             );
         }
 

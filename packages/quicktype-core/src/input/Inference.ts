@@ -120,7 +120,7 @@ export class TypeInference {
         private readonly _typeBuilder: TypeBuilder,
         private readonly _inferMaps: boolean,
         private readonly _inferEnums: boolean,
-    ) {}
+    ) { }
 
     private addValuesToAccumulator(
         valueArray: NestedValueArray,
@@ -421,7 +421,7 @@ export class TypeInference {
             const isOptional = values.length < objects.length;
             properties.set(
                 key,
-                this._typeBuilder.makeClassProperty(t, isOptional),
+                this._typeBuilder.makeClassProperty(t, isOptional, undefined),
             );
         }
 

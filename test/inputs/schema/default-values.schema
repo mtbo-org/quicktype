@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "default": "John Doe"
+    },
+    "age": {
+      "type": "integer",
+      "default": 25
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["default", "tag"]
+    },
+    "metadata": {
+      "type": "object",
+      "default": {}
+    },
+    "optionalField": {
+      "type": "string"
+    }
+  },
+  "required": ["name", "age"]
+}

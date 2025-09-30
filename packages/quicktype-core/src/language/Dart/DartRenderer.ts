@@ -6,19 +6,19 @@ import {
     ConvenienceRenderer,
     type ForbiddenWordsInfo,
 } from "../../ConvenienceRenderer";
-import {DependencyName, type Name, type Namer} from "../../Naming";
-import type {RenderContext} from "../../Renderer";
-import type {OptionValues} from "../../RendererOptions";
-import {type Sourcelike, maybeAnnotated, modifySource} from "../../Source";
-import {decapitalize, snakeCase} from "../../support/Strings";
-import {defined} from "../../support/Support";
-import type {TargetLanguage} from "../../TargetLanguage";
+import { DependencyName, type Name, type Namer } from "../../Naming";
+import type { RenderContext } from "../../Renderer";
+import type { OptionValues } from "../../RendererOptions";
+import { type Sourcelike, maybeAnnotated, modifySource } from "../../Source";
+import { decapitalize, snakeCase } from "../../support/Strings";
+import { defined } from "../../support/Support";
+import type { TargetLanguage } from "../../TargetLanguage";
 import {
     type ClassProperty,
-    type ClassType,
+    ClassType,
     EnumType,
     type Type,
-    type UnionType,
+    UnionType,
 } from "../../Type";
 import {
     directlyReachableSingleNamedType,
@@ -26,8 +26,8 @@ import {
     nullableFromUnion,
 } from "../../Type/TypeUtils";
 
-import {keywords} from "./constants";
-import type {dartOptions} from "./language";
+import { keywords } from "./constants";
+import type { dartOptions } from "./language";
 import {
     enumCaseNamingFunction,
     propertyNamingFunction,
@@ -72,7 +72,7 @@ export class DartRenderer extends ConvenienceRenderer {
         _c: ClassType,
         _className: Name,
     ): ForbiddenWordsInfo {
-        return {names: [], includeGlobalForbidden: true};
+        return { names: [], includeGlobalForbidden: true };
     }
 
     protected makeNamedTypeNamer(): Namer {
@@ -124,7 +124,7 @@ export class DartRenderer extends ConvenienceRenderer {
             name.order,
             (lookup) => `${lookup(name)}_${this.fromJson}`,
         );
-        this._topLevelDependents.set(name, {encoder, decoder});
+        this._topLevelDependents.set(name, { encoder, decoder });
         return [encoder, decoder];
     }
 
@@ -191,7 +191,7 @@ export class DartRenderer extends ConvenienceRenderer {
             this.emitLine("// To parse this JSON data, do");
             this.emitLine("//");
             this.forEachTopLevel("none", (_t, name) => {
-                const {decoder} = defined(this._topLevelDependents.get(name));
+                const { decoder } = defined(this._topLevelDependents.get(name));
                 this.emitLine(
                     "//     final ",
                     modifySource(decapitalize, name),
@@ -261,7 +261,7 @@ export class DartRenderer extends ConvenienceRenderer {
     }
 
     protected emitDescriptionBlock(lines: Sourcelike[]): void {
-        this.emitCommentLines(lines, {lineStart: "///", beforeComment: ""});
+        this.emitCommentLines(lines, { lineStart: "///", beforeComment: "" });
     }
 
     protected emitBlock(line: Sourcelike, f: () => void): void {
@@ -274,12 +274,14 @@ export class DartRenderer extends ConvenienceRenderer {
         t: Type,
         withIssues = false,
         forceNullable = false,
+        hasDefault = false,
     ): Sourcelike {
         const nullable =
             forceNullable ||
             (this._options.nullSafety &&
                 t.isNullable &&
-                !this._options.requiredProperties);
+                !this._options.requiredProperties &&
+                !hasDefault);
         const withNullable = (s: Sourcelike): Sourcelike =>
             nullable ? [s, "?"] : s;
         return matchType<Sourcelike>(
@@ -649,15 +651,144 @@ export class DartRenderer extends ConvenienceRenderer {
         this.emitLine(className, "();");
     }
 
+    private _formatDefaultValue(value: unknown, type: Type): Sourcelike {
+        if (value === null) {
+            return "null";
+        }
+
+        // Handle enum types - convert string value to enum case
+        if (typeof value === "string") {
+            let enumType: EnumType | undefined;
+
+            // Check if the type is directly an enum
+            if (type instanceof EnumType) {
+                enumType = type;
+            }
+            // Check if the type is a union that contains an enum (for optional fields)
+            else if (type instanceof UnionType) {
+                // Find the enum type in the union
+                for (const member of type.members) {
+                    if (member instanceof EnumType) {
+                        enumType = member;
+                        break;
+                    }
+                }
+            }
+
+            // If we found an enum type, check if the value matches
+            if (enumType && enumType.cases.has(value)) {
+                // Convert the string value to the appropriate enum case name
+                // Use the same naming function that's used for enum cases
+                const enumCaseName = enumCaseNamingFunction.nameStyle(value);
+                return [this.nameForNamedType(enumType), ".", enumCaseName];
+            }
+        }
+
+        if (typeof value === "string") {
+            return ['"', stringEscape(value), '"'];
+        }
+
+        if (typeof value === "number") {
+            return value.toString();
+        }
+
+        if (typeof value === "boolean") {
+            return value.toString();
+        }
+
+        if (Array.isArray(value)) {
+            return "[]";
+        }
+
+        if (typeof value === "object" && value !== null) {
+            // Handle object default values
+            let objectType: ClassType | undefined;
+
+            // Check if the type is directly a class
+            if (type instanceof ClassType) {
+                objectType = type;
+            }
+            // Check if the type is a union that contains a class (for optional fields)
+            else if (type instanceof UnionType) {
+                // Find the class type in the union
+                for (const member of type.members) {
+                    if (member instanceof ClassType) {
+                        objectType = member;
+                        break;
+                    }
+                }
+            }
+
+            // If we found a class type, generate proper object construction
+            if (objectType) {
+                const className = this.nameForNamedType(objectType);
+                const properties = objectType.getProperties();
+
+                if (properties.size === 0) {
+                    return [className, "()"];
+                }
+
+                // Generate constructor with default values
+                const constructorArgs: Sourcelike[] = [];
+                properties.forEach((prop, propName) => {
+                    const propValue = (value as Record<string, unknown>)[propName];
+                    if (propValue !== undefined) {
+                        const formattedValue = this._formatDefaultValue(propValue, prop.type);
+                        constructorArgs.push([propName, ": ", formattedValue]);
+                    }
+                });
+
+                if (constructorArgs.length === 0) {
+                    return [className, "()"];
+                }
+
+                // Join constructor arguments with commas
+                const joinedArgs: Sourcelike[] = [];
+                constructorArgs.forEach((arg, index) => {
+                    if (index > 0) {
+                        joinedArgs.push(", ");
+                    }
+                    joinedArgs.push(arg);
+                });
+
+                return [className, "(", ...joinedArgs, ")"];
+            }
+
+            // Fallback for unknown object types
+            return "{}";
+        }
+
+        // Fallback for unknown types
+        return "null";
+    }
+
     private _emitConstructor(c: ClassType, className: Name): void {
         this.emitLine(className, "({");
         this.indent(() => {
             this.forEachClassProperty(c, "none", (name, _, prop) => {
+                const hasDefault = prop.defaultValue !== undefined;
+                // Fields with default values should not be optional
+                const isOptional = !hasDefault && prop.isOptional;
                 const required =
                     this._options.requiredProperties ||
                     (this._options.nullSafety &&
-                        (!prop.type.isNullable || !prop.isOptional));
-                this.emitLine(required ? "required " : "", "this.", name, ",");
+                        (!prop.type.isNullable || !isOptional));
+                const defaultValue = hasDefault ? this._formatDefaultValue(prop.defaultValue, prop.type) : undefined;
+
+                const parts: Sourcelike[] = [
+                    required && !hasDefault ? "required " : "",
+                    this.dartType(prop.type, true, false, hasDefault),
+                    " ",
+                    name,
+                ];
+
+                if (hasDefault && defaultValue !== undefined) {
+                    parts.push(" = ", defaultValue);
+                }
+
+                parts.push(",");
+
+                this.emitLine(...parts);
             });
         });
         this.emitLine("});");
@@ -681,9 +812,10 @@ export class DartRenderer extends ConvenienceRenderer {
                 this.emitLine(`@JsonKey(name: "${jsonName}")`);
             }
 
+            const hasDefault = p.defaultValue !== undefined;
             this.emitLine(
                 this._options.finalProperties ? "final " : "",
-                this.dartType(p.type, true),
+                this.dartType(p.type, true, false, hasDefault),
                 " ",
                 name,
                 ";",
@@ -875,23 +1007,34 @@ export class DartRenderer extends ConvenienceRenderer {
                                 this.emitDescription(description);
                             }
 
+                            const hasDefault = prop.defaultValue !== undefined;
+                            // Fields with default values should not be optional
+                            const isOptional = !hasDefault && prop.isOptional;
                             const required =
                                 this._options.requiredProperties ||
                                 (this._options.nullSafety &&
-                                    (!prop.type.isNullable ||
-                                        !prop.isOptional));
+                                    (!prop.type.isNullable || !isOptional));
+                            const defaultValue = hasDefault ? this._formatDefaultValue(prop.defaultValue, prop.type) : undefined;
+
+                            // For Freezed classes, use @Default() annotation instead of constructor defaults
+                            if (hasDefault && defaultValue !== undefined) {
+                                this.emitLine("@Default(", defaultValue, ")");
+                            }
+
                             if (this._options.useJsonAnnotation) {
                                 this.classPropertyCounter++;
                                 this.emitLine(`@JsonKey(name: "${jsonName}")`);
                             }
 
-                            this.emitLine(
-                                required ? "required " : "",
-                                this.dartType(prop.type, true),
+                            const parts: Sourcelike[] = [
+                                required && !hasDefault ? "required " : "",
+                                this.dartType(prop.type, true, false, hasDefault),
                                 " ",
                                 name,
                                 ",",
-                            );
+                            ];
+
+                            this.emitLine(...parts);
                         },
                     );
                 });
@@ -916,15 +1059,15 @@ export class DartRenderer extends ConvenienceRenderer {
     protected emitEnumDefinition(e: EnumType, enumName: Name): void {
         this.emitDescription(this.descriptionForType(e));
         //if (this._options.useJsonAnnotation) {
-            this.emitLine("@JsonEnum(alwaysCreate: true)");
+        this.emitLine("@JsonEnum(alwaysCreate: true)");
         //}
         this.emitLine("enum ", enumName, " {");
         this.indent(() => {
             this.forEachEnumCase(e, "none", (name, jsonName, pos) => {
                 const comma = pos === "first" || pos === "middle" ? "," : ";";
-          //      if (this._options.useJsonAnnotation) {
-                    this.emitLine('@JsonValue("', stringEscape(jsonName), '")');
-            //    }
+                //      if (this._options.useJsonAnnotation) {
+                this.emitLine('@JsonValue("', stringEscape(jsonName), '")');
+                //    }
 
                 this.emitLine(name, comma);
             });
@@ -975,7 +1118,7 @@ export class DartRenderer extends ConvenienceRenderer {
 
     private _emitTopLvlEncoderDecoder(): void {
         this.forEachTopLevel("leading-and-interposing", (t, name) => {
-            const {encoder, decoder} = defined(
+            const { encoder, decoder } = defined(
                 this._topLevelDependents.get(name),
             );
 

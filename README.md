@@ -79,6 +79,32 @@ quicktype https://api.somewhere.com/data -o Data.java
 
 The recommended way to use `quicktype` is to generate a JSON schema from sample data, review and edit the schema, commit the schema to your project repo, then generate code from the schema as part of your build process:
 
+#### Default Values Support
+
+`quicktype` supports default values from JSON Schema for Dart, automatically generating appropriate default values in constructors:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "default": "John Doe"
+    },
+    "age": {
+      "type": "integer",
+      "default": 25
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}
+```
+
+This generates Dart code with default values in constructors, making your generated models more convenient to use. Default values support is currently available for Dart language.
+
 ```bash
 # First, infer a JSON schema from a sample.
 quicktype pokedex.json -l schema -o schema.json

@@ -70,11 +70,10 @@ type PropertyMap = Map<string, GenericClassProperty<Set<Type>>>;
 
 class IntersectionAccumulator
     implements
-        UnionTypeProvider<
-            ReadonlySet<Type>,
-            [PropertyMap, ReadonlySet<Type> | undefined] | undefined
-        >
-{
+    UnionTypeProvider<
+        ReadonlySet<Type>,
+        [PropertyMap, ReadonlySet<Type> | undefined] | undefined
+    > {
     private _primitiveTypes: Set<PrimitiveTypeKind> | undefined;
 
     private readonly _primitiveAttributes: TypeAttributeMap<PrimitiveTypeKind> =
@@ -123,7 +122,7 @@ class IntersectionAccumulator
 
         const haveNumber =
             iterableFind(this._primitiveTypes, isNumberTypeKind) !==
-                undefined &&
+            undefined &&
             iterableFind(kinds, isNumberTypeKind) !== undefined;
         this._primitiveTypes = setIntersect(this._primitiveTypes, kinds);
         if (
@@ -410,15 +409,16 @@ class IntersectionUnionBuilder extends UnionBuilder<
             this.typeBuilder.makeClassProperty(
                 this.makeIntersection(cp.typeData, emptyTypeAttributes),
                 cp.isOptional,
+                cp.defaultValue,
             ),
         );
         const additionalProperties =
             maybeAdditionalProperties === undefined
                 ? undefined
                 : this.makeIntersection(
-                      maybeAdditionalProperties,
-                      emptyTypeAttributes,
-                  );
+                    maybeAdditionalProperties,
+                    emptyTypeAttributes,
+                );
         return this.typeBuilder.getUniqueObjectType(
             typeAttributes,
             properties,

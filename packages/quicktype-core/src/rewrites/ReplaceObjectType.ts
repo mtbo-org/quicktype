@@ -30,6 +30,7 @@ export function replaceObjectType(
                 builder.makeClassProperty(
                     builder.reconstituteTypeRef(cp.typeRef),
                     cp.isOptional,
+                    cp.defaultValue,
                 ),
             );
         }
@@ -103,11 +104,11 @@ export function replaceObjectType(
     ) as Set<ObjectType>;
     const objectTypesToReplace = leaveFullObjects
         ? setFilter(
-              allObjectTypes,
-              (o) =>
-                  o.getProperties().size === 0 ||
-                  o.getAdditionalProperties() === undefined,
-          )
+            allObjectTypes,
+            (o) =>
+                o.getProperties().size === 0 ||
+                o.getAdditionalProperties() === undefined,
+        )
         : allObjectTypes;
     const groups = Array.from(objectTypesToReplace).map((t) => [t]);
     return graph.rewrite(

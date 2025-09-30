@@ -82,7 +82,7 @@ export function optionalToNullable(
                 ref = builder.getUnionType(attributes, members);
             }
 
-            return builder.makeClassProperty(ref, p.isOptional);
+            return builder.makeClassProperty(ref, p.isOptional, p.defaultValue);
         });
         if (c.isFixed) {
             return builder.getUniqueClassType(

@@ -48,7 +48,7 @@ export class TypeReconstituter<TBuilder extends BaseGraphRewriteBuilder> {
         private readonly _typeAttributes: TypeAttributes,
         private readonly _forwardingRef: TypeRef | undefined,
         private readonly _register: (tref: TypeRef) => void,
-    ) {}
+    ) { }
 
     private builderForNewType(): TBuilder {
         assert(!this._wasUsed, "TypeReconstituter used more than once");
@@ -211,8 +211,9 @@ export class TypeReconstituter<TBuilder extends BaseGraphRewriteBuilder> {
     public makeClassProperty(
         tref: TypeRef,
         isOptional: boolean,
+        defaultValue: unknown = undefined,
     ): ClassProperty {
-        return this._typeBuilder.makeClassProperty(tref, isOptional);
+        return this._typeBuilder.makeClassProperty(tref, isOptional, defaultValue);
     }
 
     public getObjectType(
@@ -333,8 +334,7 @@ export class TypeReconstituter<TBuilder extends BaseGraphRewriteBuilder> {
 
 export abstract class BaseGraphRewriteBuilder
     extends TypeBuilder
-    implements TypeLookerUp
-{
+    implements TypeLookerUp {
     protected readonly reconstitutedTypes: Map<number, TypeRef> = new Map();
 
     private _lostTypeAttributes = false;

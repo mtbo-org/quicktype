@@ -93,7 +93,7 @@ export abstract class Type {
     public constructor(
         public readonly typeRef: TypeRef,
         protected readonly graph: TypeGraph,
-    ) {}
+    ) { }
 
     public get index(): number {
         return typeRefIndex(this.typeRef);
@@ -235,7 +235,7 @@ export abstract class Type {
         const workList: Type[] = [this];
         const processed = new Set<Type>();
         const ancestors = new Set<Type>();
-        for (;;) {
+        for (; ;) {
             const t = workList.pop();
             if (t === undefined) break;
 
@@ -400,7 +400,8 @@ export class GenericClassProperty<T> {
     public constructor(
         public readonly typeData: T,
         public readonly isOptional: boolean,
-    ) {}
+        public readonly defaultValue: unknown = undefined,
+    ) { }
 
     public equals(other: GenericClassProperty<unknown>): boolean {
         if (!(other instanceof GenericClassProperty)) {
@@ -409,12 +410,13 @@ export class GenericClassProperty<T> {
 
         return (
             areEqual(this.typeData, other.typeData) &&
-            this.isOptional === other.isOptional
+            this.isOptional === other.isOptional &&
+            areEqual(this.defaultValue, other.defaultValue)
         );
     }
 
     public hashCode(): number {
-        return hashCodeOf(this.typeData) + (this.isOptional ? 17 : 23);
+        return hashCodeOf(this.typeData) + (this.isOptional ? 17 : 23) + (this.defaultValue !== undefined ? 31 : 0);
     }
 }
 
@@ -423,8 +425,9 @@ export class ClassProperty extends GenericClassProperty<TypeRef> {
         typeRef: TypeRef,
         public readonly graph: TypeGraph,
         isOptional: boolean,
+        defaultValue: unknown = undefined,
     ) {
-        super(typeRef, isOptional);
+        super(typeRef, isOptional, defaultValue);
     }
 
     public get typeRef(): TypeRef {
@@ -591,6 +594,7 @@ export class ObjectType extends Type {
                 builder.makeClassProperty(
                     defined(maybePropertyTypes.get(n)),
                     cp.isOptional,
+                    cp.defaultValue,
                 ),
             );
 
@@ -639,6 +643,7 @@ export class ObjectType extends Type {
                 builder.makeClassProperty(
                     defined(reconstitutedTypes.get(n)),
                     cp.isOptional,
+                    cp.defaultValue,
                 ),
             );
             const additionalProperties = definedMap(

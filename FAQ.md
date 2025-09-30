@@ -14,6 +14,7 @@
 -   [Where can I learn more about JSON Schema?](#where-can-i-learn-more-about-json-schema)
 -   [I'd like to customize the output for my particular application.](#id-like-to-customize-the-output-for-my-particular-application)
 -   [How can I control the property order in JSON Schema?](#how-can-i-control-the-property-order-in-json-schema)
+-   [Does quicktype support default values from JSON Schema?](#does-quicktype-support-default-values-from-json-schema)
 -   [quicktype is awesome, I'd like to support it!](#quicktype-is-awesome-id-like-to-support-it)
 - [How is this different from other JSON converters?](#how-is-quicktype-different-from-other-json-converters)
 
@@ -140,3 +141,47 @@ There are many ways you can support quicktype:
 -   Tell all your friends about it! Show it around, tweet about it, write a blog post, present it at a lightning talk.
 
 -   quicktype is open source - please contribute! We need documentation at least as much as code, so you don't need strong coding skills to make an impact. If you do, we have [lots of open issues](https://github.com/quicktype/quicktype/issues) that need resolving, almost all of our target languages can be improved, and there are many, many programming languages that quicktype doesn't support yet. Talk to us [on Slack](http://slack.quicktype.io) if you're interested - we're always happy to help.
+
+## Does quicktype support default values from JSON Schema?
+
+Yes! quicktype supports default values from JSON Schema for Dart language and generates appropriate default values in constructors.
+
+For example, with this JSON Schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "default": "John Doe"
+    },
+    "age": {
+      "type": "integer",
+      "default": 25
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}
+```
+
+quicktype will generate Dart code with default values in constructors. This generates:
+
+```dart
+class Example {
+  final String name;
+  final int age;
+  final bool isActive;
+
+  Example({
+    String name = "John Doe",
+    int age = 25,
+    bool isActive = true,
+  });
+}
+```
+
+Default values work with all supported types including strings, numbers, booleans, arrays, and objects in Dart. This makes your generated Dart models more convenient to use and reduces boilerplate code. Support for other languages may be added in future versions.

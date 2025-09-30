@@ -80,7 +80,7 @@ function getCliqueProperties(
         ([name, types, isOptional]) => {
             return [
                 name,
-                builder.makeClassProperty(makePropertyType(types), isOptional),
+                builder.makeClassProperty(makePropertyType(types), isOptional, undefined),
             ] as [string, ClassProperty];
         },
     );
